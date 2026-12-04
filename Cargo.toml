@@ -1,6 +1,6 @@
 [package]
 name = "horizon-seed-map"
-version = "0.3.0"
+version = "0.3.1"
 default-run = "horizon-seed-map"
 edition = "2021"
 
