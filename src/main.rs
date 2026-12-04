@@ -77,6 +77,68 @@ fn refresh_copy() -> bool {
     std::process::Command::new(&me).args(std::env::args_os().skip(1)).spawn().is_ok()
 }
 
+// ---------------------------------------------------------------- mise a jour depuis GitHub
+// curl.exe est fourni avec Windows 10 et 11 : pas de client HTTP a embarquer.
+
+const REPO: &str = "AaronL2L/horizon-seed-map";
+
+fn version() -> &'static str {
+    option_env!("HSM_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
+}
+
+fn curl() -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
+    let mut c = std::process::Command::new(PathBuf::from(root).join("System32\\curl.exe"));
+    c.creation_flags(0x0800_0000); // pas de console
+    c.args(["-sSfL", "--max-time", "300", "-H", "User-Agent: horizon-seed-map"]);
+    c
+}
+
+fn vnums(v: &str) -> Vec<u64> {
+    v.trim_start_matches('v').split('.').map(|p| p.parse().unwrap_or(0)).collect()
+}
+
+/// Derniere release plus recente que cet exe : (version, lien de l'exe).
+fn check_update() -> Option<(String, String)> {
+    let me = std::env::current_exe().ok()?;
+    if option_env!("HSM_VERSION").is_none() && me.components().any(|c| c.as_os_str() == "target") {
+        return None; // build de developpement
+    }
+    let out = curl().arg(format!("https://api.github.com/repos/{REPO}/releases/latest")).output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let v: Value = serde_json::from_slice(&out.stdout).ok()?;
+    let tag = v["tag_name"].as_str()?;
+    if vnums(tag) <= vnums(version()) {
+        return None;
+    }
+    let exe = v["assets"].as_array()?.iter().find(|a| a["name"].as_str().is_some_and(|n| n.ends_with(".exe")))?;
+    Some((tag.trim_start_matches('v').to_string(), exe["browser_download_url"].as_str()?.to_string()))
+}
+
+/// Telecharge la nouvelle version a cote de l'exe, prend sa place et la lance.
+fn install_update(url: &str) -> Result<(), String> {
+    let me = std::env::current_exe().map_err(|e| e.to_string())?;
+    let new = me.with_extension("new");
+    let ok = curl().arg("-o").arg(&new).arg(url).status().map(|s| s.success()).unwrap_or(false);
+    let data = std::fs::read(&new).unwrap_or_default();
+    if !ok || data.len() < 500_000 || !data.starts_with(b"MZ") {
+        let _ = std::fs::remove_file(&new);
+        return Err("Téléchargement impossible. Vérifie ta connexion et réessaie.".into());
+    }
+    let old = me.with_extension("old");
+    let _ = std::fs::remove_file(&old);
+    std::fs::rename(&me, &old).map_err(|_| "Impossible de remplacer l'application (dossier protégé ?).".to_string())?;
+    if std::fs::rename(&new, &me).is_err() {
+        let _ = std::fs::rename(&old, &me);
+        return Err("Impossible de remplacer l'application.".into());
+    }
+    std::process::Command::new(&me).spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Groupe de threads pour les calculs de tuiles.
 struct Pool(Mutex<mpsc::Sender<Box<dyn FnOnce() + Send>>>);
 impl Pool {
@@ -142,12 +204,27 @@ fn main() {
     let mut ctx = WebContext::new(Some(data_dir));
 
     let served = engine.clone();
+    let upd_url: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    let upd_found = upd_url.clone();
     let webview = WebViewBuilder::new_with_web_context(&mut ctx)
         .with_asynchronous_custom_protocol("app".into(), move |_id, req: Request<Vec<u8>>, responder| {
             let path = req.uri().path().to_string();
             match path.as_str() {
                 "/" => responder.respond(respond("text/html; charset=utf-8", UI.as_bytes().to_vec())),
                 "/saves.json" => responder.respond(respond("application/json", saves_json())),
+                "/update.json" => {
+                    let found = upd_found.clone();
+                    std::thread::spawn(move || {
+                        let body = match check_update() {
+                            Some((v, url)) => {
+                                *found.lock().unwrap() = Some(url);
+                                json!({"current": version(), "version": v})
+                            }
+                            None => json!({"current": version()}),
+                        };
+                        responder.respond(respond("application/json", body.to_string().into_bytes()));
+                    });
+                }
                 "/info.json" => {
                     let e = served.read().unwrap().clone();
                     responder.respond(match e {
@@ -170,6 +247,16 @@ fn main() {
         })
         .with_ipc_handler(move |req: Request<String>| {
             let Ok(msg) = serde_json::from_str::<Value>(req.body()) else { return };
+            if msg["cmd"] == "update" {
+                let (proxy, url) = (proxy.clone(), upd_url.lock().unwrap().clone());
+                std::thread::spawn(move || match url.ok_or_else(|| "Aucune mise à jour trouvée.".to_string()).and_then(|u| install_update(&u)) {
+                    Ok(()) => std::process::exit(0),
+                    Err(m) => {
+                        let _ = proxy.send_event(format!("app.updateFail({})", json!(m)));
+                    }
+                });
+                return;
+            }
             if msg["cmd"] != "generate" {
                 return;
             }

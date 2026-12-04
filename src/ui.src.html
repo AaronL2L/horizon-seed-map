@@ -96,6 +96,12 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hud .b{display:flex;align-items:center;gap:8px;color:var(--t2)}
 .hud .t{color:var(--t3);font-size:12px}
 .hud .sep{width:1px;height:16px;background:var(--line2)}
+.upd{position:fixed;top:12px;right:12px;height:40px;padding:0 6px 0 14px;border-radius:12px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--t1);opacity:0;transform:translateY(-6px);transition:opacity .24s var(--ease),transform .32s var(--ease)}
+.upd.on{opacity:1;transform:none}
+.upd .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);flex:none}
+.upd .btn{height:28px;padding:0 12px}
+.upd .x{width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--t3);font-size:16px;line-height:1}
+.upd .x:hover{background:rgba(255,255,255,.06);color:var(--t1)}
 .zoom{position:fixed;right:12px;bottom:12px;border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
 .zoom button{width:36px;height:36px;border:0;background:none;color:var(--t2);display:grid;place-items:center;transition:background-color .12s var(--ease),color .12s var(--ease)}
 .zoom button+button{border-top:1px solid var(--line)}
@@ -163,6 +169,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 <div class="hud glass" id="hud"><span class="c mono"><i>X</i><span id="hx">0</span></span><span class="c mono"><i>Z</i><span id="hz">0</span></span><span class="sep"></span><span class="b"><span class="sw" id="hsw"></span><span id="hb">—</span></span><span class="t" id="ht"></span><span class="sep" id="hsep2" hidden></span><span class="t" id="hl"></span></div>
 
+<div class="upd glass" id="upd" role="status" hidden><span class="dot"></span><span id="updTxt"></span><button class="btn pri" id="updBtn">Installer</button><button class="x" id="updX" aria-label="Plus tard">×</button></div>
 <div class="zoom glass">
  <button id="zin" title="Zoomer"><svg class="i" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
  <button id="zout" title="Dézoomer"><svg class="i" viewBox="0 0 16 16"><path d="M3.5 8h9"/></svg></button>
@@ -674,6 +681,14 @@ window.app={
  progress(f,l){$('#pBar').style.width=(f*100).toFixed(1)+'%';$('#pLbl').textContent=l;$('#pPct').textContent=Math.round(f*100)+' %'},
  async ready(){try{await loadInfo();busy=false;closeSheet()}catch(err){app.fail('Lecture des données impossible : '+err)}},
  fail(m){busy=false;sheet.classList.remove('busy');$('#sErr').textContent=m;$('#sErr').classList.add('on')}};
+
+// nouvelle version publiee sur GitHub : proposee dans un bandeau, installee sur demande
+fetch('/update.json').then(r=>r.json()).then(u=>{
+ if(!u.version)return;const b=$('#upd');$('#updTxt').textContent='Version '+u.version+' disponible';
+ b.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('on')))}).catch(()=>{});
+$('#updBtn').onclick=()=>{const b=$('#updBtn');b.disabled=true;b.textContent='Installation…';$('#updX').hidden=true;window.ipc.postMessage(JSON.stringify({cmd:'update'}))};
+$('#updX').onclick=()=>{$('#upd').hidden=true};
+app.updateFail=m=>{$('#updTxt').textContent=m;$('#updBtn').disabled=false;$('#updBtn').textContent='Réessayer';$('#updX').hidden=false};
 
 resize();
 openSheet().then(()=>{if(store.get('last',null))generate()});
