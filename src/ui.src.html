@@ -102,6 +102,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .upd .btn{height:28px;padding:0 12px}
 .upd .x{width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--t3);font-size:16px;line-height:1}
 .upd .x:hover{background:rgba(255,255,255,.06);color:var(--t1)}
+.lang{margin-left:auto;height:22px;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--t3);font-size:11px;font-weight:600;letter-spacing:.02em;transition:color .12s var(--ease),background-color .12s var(--ease)}
+.lang:hover{color:var(--t1);background:rgba(255,255,255,.05)}
 .zoom{position:fixed;right:12px;bottom:12px;border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
 .zoom button{width:36px;height:36px;border:0;background:none;color:var(--t2);display:grid;place-items:center;transition:background-color .12s var(--ease),color .12s var(--ease)}
 .zoom button+button{border-top:1px solid var(--line)}
@@ -152,7 +154,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 <aside class="panel glass" aria-label="Carte">
  <div class="ph">
-  <div class="brand"><img src="data:image/png;base64,/*ICON*/" alt="">Horizon Seed Map</div>
+  <div class="brand"><img src="data:image/png;base64,/*ICON*/" alt="">Horizon Seed Map<button class="lang" id="langBtn" title="Langue / Language"></button></div>
   <button class="seedbtn" id="seedBtn"><span class="w"><b id="wName">Aucune carte</b><span class="mono" id="wSeed">—</span></span><span class="chg">Changer</span></button>
  </div>
  <div class="seg" id="dims"></div><div class="seg" id="layers" hidden></div>
@@ -194,12 +196,59 @@ const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store={get(k,d){try{const v=localStorage.getItem('hsm.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('hsm.'+k,JSON.stringify(v))}catch(e){}}};
 
+// ---------------------------------------------------------------- langue
+// francais si Windows est en francais, sinon anglais ; le bouton FR/EN force un choix
+const LANG=store.get('lang',null)||(((navigator.languages&&navigator.languages[0])||navigator.language||'en').toLowerCase().startsWith('fr')?'fr':'en');
+const LOC=LANG==='fr'?'fr-FR':'en-US';
+const EN={
+'Carte':'Map','Aucune carte':'No map','Changer':'Change','Rechercher':'Search','Ma position':'My position',
+'Double-clic sur la carte pour la placer':'Double-click the map to set it','Installer':'Install','Plus tard':'Later',
+'Zoomer':'Zoom in','Dézoomer':'Zoom out','Revenir sur ma position':'Back to my position',
+'Générer une carte':'Generate a map','Biomes et structures calculés à partir de la seed, dans les trois dimensions':'Biomes and structures computed from the seed, in all three dimensions',
+'Monde':'World','Un nombre ou un texte, comme dans le jeu':'A number or text, like in the game','Annuler':'Cancel','Générer la carte':'Generate map',
+'Préparation':'Preparing','Préparation du générateur':'Preparing the generator','Terminé':'Done','Lecture des zones explorées · ':'Reading explored areas · ',
+'Grottes':'Caves','Seed seule':'Seed only','Aucun, seed seule':'None, seed only','Calcul en cours':'Computing','exploré':'explored','ici':'here',
+'Relevé des biomes autour de toi':'Surveying biomes around you','biomes à moins de 12 km':'biomes within 12 km','Proches':'Closest','Rares':'Rarest',
+'Aucun biome ne correspond':'No matching biome','structures':'structures','Masquer les visitées':'Hide visited','Aucune structure à afficher':'No structures to show',
+' · trouvée':' · found',' · visitée':' · visited','Clic droit : marquer comme visitée':'Right-click: mark as visited','Aller à ':'Go to ','Repère':'Marker',
+'Les zones explorées et les structures déjà trouvées de ce monde sont ajoutées':'Explored areas and structures already found in this world are added',
+'Cette seed ne correspond pas au monde : la carte vient de la seed seule':'This seed does not match the world: the map comes from the seed only',
+'Données de génération d’Horizon introuvables. Lance le jeu une fois puis réessaie.':'Horizon world generation data not found. Launch the game once, then try again.',
+"Données de génération d'Horizon introuvables. Lance le jeu une fois puis réessaie.":'Horizon world generation data not found. Launch the game once, then try again.',
+'Entre une seed ou choisis un monde':'Type a seed or pick a world','Entre une seed ou choisis un monde.':'Type a seed or pick a world.',
+'Lecture des données impossible : ':'Could not read the data: ','Version {v} disponible':'Version {v} available','Installation…':'Installing…','Réessayer':'Try again',
+'Téléchargement impossible. Vérifie ta connexion et réessaie.':'Download failed. Check your connection and try again.',
+"Impossible de remplacer l'application (dossier protégé ?).":'Could not replace the app (protected folder?).',
+"Impossible de remplacer l'application.":'Could not replace the app.','Aucune mise à jour trouvée.':'No update found.',
+'Village':'Village','Forteresse (portail End)':'Stronghold','Cité antique':'Ancient city','Salle des épreuves':'Trial chambers','Manoir':'Woodland mansion',
+'Monument océanique':'Ocean monument','Avant-poste pillard':'Pillager outpost','Pyramide du désert':'Desert pyramid','Temple de la jungle':'Jungle temple',
+'Igloo':'Igloo','Cabane de sorcière':'Swamp hut','Ruines de sentier':'Trail ruins','Portail en ruine':'Ruined portal','Épave':'Shipwreck',
+'Ruines sous-marines':'Ocean ruins','Trésor enterré':'Buried treasure','Mine abandonnée':'Mineshaft','Camp abandonné':'Abandoned camp',
+'Forteresse du Nether':'Nether fortress','Vestige de bastion':'Bastion remnant','Fossile du Nether':'Nether fossil','Cité de l’End':'End city',
+' (prédite)':''};
+// T('texte francais', {v:...}) : traduction, avec repli sur le texte d'origine
+function T(t,vars){
+ let r=t;
+ if(LANG!=='fr'&&t!=null){
+  if(EN[t]!=null)r=EN[t];
+  else for(const k in EN)if(k.endsWith(' · ')&&t.startsWith(k)){r=EN[k]+T(t.slice(k.length));break}}
+ if(vars)for(const k in vars)r=r.replace('{'+k+'}',vars[k]);
+ return r}
+// textes et attributs de la page statique
+function i18nStatic(){
+ if(LANG==='fr')return;
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){const t=n.nodeValue.trim();if(t&&EN[t]!=null)n.nodeValue=n.nodeValue.replace(t,EN[t])}
+ for(const e of document.querySelectorAll('[placeholder],[title],[aria-label]'))for(const a of['placeholder','title','aria-label']){const v=e.getAttribute(a);if(v&&EN[v]!=null)e.setAttribute(a,EN[v])}}
+i18nStatic();document.documentElement.lang=LANG;
+const ENB={the_end:'The End',the_void:'The Void'};
+
 // ---------------------------------------------------------------- biomes
 const NAMES={dappled_forest:'Forêt mouchetée',sulfur_caves:'Grottes de soufre',plains:'Plaines',sunflower_plains:'Plaines de tournesols',snowy_plains:'Plaines enneigées',ice_spikes:'Pics de glace',desert:'Désert',swamp:'Marais',mangrove_swamp:'Mangrove',forest:'Forêt',flower_forest:'Forêt fleurie',birch_forest:'Forêt de bouleaux',dark_forest:'Forêt noire',pale_garden:'Jardin pâle',old_growth_birch_forest:'Forêt de bouleaux ancienne',old_growth_pine_taiga:'Taïga de pins ancienne',old_growth_spruce_taiga:'Taïga d’épicéas ancienne',taiga:'Taïga',snowy_taiga:'Taïga enneigée',savanna:'Savane',savanna_plateau:'Plateau de savane',windswept_hills:'Collines venteuses',windswept_gravelly_hills:'Collines de gravier venteuses',windswept_forest:'Forêt venteuse',windswept_savanna:'Savane venteuse',jungle:'Jungle',sparse_jungle:'Jungle clairsemée',bamboo_jungle:'Jungle de bambous',badlands:'Badlands',eroded_badlands:'Badlands érodés',wooded_badlands:'Badlands boisés',meadow:'Prairie',cherry_grove:'Cerisaie',grove:'Bosquet',snowy_slopes:'Pentes enneigées',frozen_peaks:'Pics gelés',jagged_peaks:'Pics dentelés',stony_peaks:'Pics rocheux',river:'Rivière',frozen_river:'Rivière gelée',beach:'Plage',snowy_beach:'Plage enneigée',stony_shore:'Rivage rocheux',warm_ocean:'Océan chaud',lukewarm_ocean:'Océan tiède',deep_lukewarm_ocean:'Océan tiède profond',ocean:'Océan',deep_ocean:'Océan profond',cold_ocean:'Océan froid',deep_cold_ocean:'Océan froid profond',frozen_ocean:'Océan gelé',deep_frozen_ocean:'Océan gelé profond',mushroom_fields:'Champs de champignons',dripstone_caves:'Grottes de spéléothèmes',lush_caves:'Grottes luxuriantes',deep_dark:'Abîmes',nether_wastes:'Déserts du Nether',warped_forest:'Forêt biscornue',crimson_forest:'Forêt carmin',soul_sand_valley:'Vallée de sable des âmes',basalt_deltas:'Deltas de basalte',the_end:'L’End',end_highlands:'Hautes terres de l’End',end_midlands:'Terres moyennes de l’End',small_end_islands:'Petites îles de l’End',end_barrens:'Terres stériles de l’End',the_void:'Le Vide'};
 // palette d'atlas : chaque couleur evoque le sol du biome
 const COL={dappled_forest:'#78a24a',sulfur_caves:'#b8a83a',plains:'#8fb35b',sunflower_plains:'#a9c25a',snowy_plains:'#e4e9e8',ice_spikes:'#b9d8e3',desert:'#dcc283',swamp:'#56704a',mangrove_swamp:'#5f6b3c',forest:'#4f8a3a',flower_forest:'#6f9c42',birch_forest:'#6a9e4f',dark_forest:'#33592a',pale_garden:'#9ca196',old_growth_birch_forest:'#5d9247',old_growth_pine_taiga:'#4f6b4c',old_growth_spruce_taiga:'#45634a',taiga:'#3f7058',snowy_taiga:'#7d9a92',savanna:'#b9ac5c',savanna_plateau:'#a49957',windswept_hills:'#7d8a76',windswept_gravelly_hills:'#8c8e88',windswept_forest:'#58775a',windswept_savanna:'#b3a85a',jungle:'#3d8a2c',sparse_jungle:'#5f9a38',bamboo_jungle:'#6a9e2c',badlands:'#c4673a',eroded_badlands:'#d47f48',wooded_badlands:'#a87f4f',meadow:'#82b56c',cherry_grove:'#e5a9c3',grove:'#90ae9f',snowy_slopes:'#d3dcdc',frozen_peaks:'#c5d5e2',jagged_peaks:'#eef1f2',stony_peaks:'#9b978b',river:'#3d7ab2',frozen_river:'#93b3d1',beach:'#e3d29a',snowy_beach:'#e7e3d3',stony_shore:'#8f9088',warm_ocean:'#2f8098',lukewarm_ocean:'#2c6c93',deep_lukewarm_ocean:'#245b81',ocean:'#2a5a8a',deep_ocean:'#20466d',cold_ocean:'#2d4f7b',deep_cold_ocean:'#233e63',frozen_ocean:'#5f7fa6',deep_frozen_ocean:'#4a6890',mushroom_fields:'#a67a9c',dripstone_caves:'#7a6250',lush_caves:'#5f8a3a',deep_dark:'#21312f',nether_wastes:'#7c3b35',warped_forest:'#2f7a72',crimson_forest:'#a3322f',soul_sand_valley:'#5f4c3e',basalt_deltas:'#4f4b4d',the_end:'#d9d7a9',end_highlands:'#cac89b',end_midlands:'#9a9874',small_end_islands:'#2a2933',end_barrens:'#5f5d4a',the_void:'#0c0c0d'};
 const CAVE=/caves?$|deep_dark/;
-const bname=k=>NAMES[k]||k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+const bname=k=>LANG==='fr'&&NAMES[k]?NAMES[k]:ENB[k]||k.replace(/_/g,' ').replace(/\b./g,c=>c.toUpperCase());
 function bcol(k){if(COL[k])return COL[k];let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))|0;return'hsl('+(Math.abs(h)%360)+',28%,52%)'}
 const tmp=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
 function rgbOf(c){tmp.clearRect(0,0,1,1);tmp.fillStyle=c;tmp.fillRect(0,0,1,1);return[...tmp.getImageData(0,0,1,1).data.slice(0,3)]}
@@ -240,10 +289,10 @@ const urlCache=new Map();
 function iconURL(f){let u=urlCache.get(f[1]);if(!u){u=icon(f,false,24).toDataURL();urlCache.set(f[1],u)}return u}
 
 // ---------------------------------------------------------------- format
-const nf=new Intl.NumberFormat('fr-FR');
+const nf=new Intl.NumberFormat(LOC);
 const num=n=>nf.format(Math.round(n)).replace('-','−');
-const dist=d=>d<1000?num(d)+' m':(d/1000).toLocaleString('fr-FR',{maximumFractionDigits:d<10000?1:0})+' km';
-const pct=p=>p<.1?'< 0,1 %':p.toLocaleString('fr-FR',{maximumFractionDigits:p<10?1:0})+' %';
+const dist=d=>d<1000?num(d)+' m':(d/1000).toLocaleString(LOC,{maximumFractionDigits:d<10000?1:0})+' km';
+const pct=p=>p<.1?(LANG==='fr'?'< 0,1 %':'< 0.1 %'):p.toLocaleString(LOC,{maximumFractionDigits:p<10?1:0})+' %';
 const ARROW='<svg class="i arw" viewBox="0 0 16 16" style="transform:rotate(DEGdeg)"><path d="M8 13V3M4 7l4-4 4 4"/></svg>';
 const arrow=(dx,dz)=>ARROW.replace('DEG',(Math.atan2(dz,dx)*180/Math.PI+90).toFixed(0));
 const MONO=()=>getComputedStyle(document.body).getPropertyValue('--mono');
@@ -440,11 +489,11 @@ async function loadInfo(){
  seen=new Set(store.get('seen.'+INFO.seed,[]));
  POS=store.get('pos.'+INFO.seed,{});
  hidden=new Set(store.get('hidden2',null)??FAM.filter(f=>!f[3]).map(f=>f[1]));
- $('#wName').textContent=INFO.world||'Seed seule';$('#wSeed').textContent=INFO.seed;
+ $('#wName').textContent=INFO.world||T('Seed seule');$('#wSeed').textContent=INFO.seed;
  const dims=$('#dims');dims.innerHTML='';
- INFO.dims.forEach((d,i)=>{const b=document.createElement('button');b.textContent=d.name;b.dataset.i=i;b.onclick=()=>setDim(i);dims.append(b)});
+ INFO.dims.forEach((d,i)=>{const b=document.createElement('button');b.textContent=T(d.name);b.dataset.i=i;b.onclick=()=>setDim(i);dims.append(b)});
  const ls=$('#layers');ls.innerHTML='';
- INFO.dims[0].layers.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.dataset.l=i;b.onclick=()=>setLayer(i);ls.append(b)});
+ INFO.dims[0].layers.forEach((n,i)=>{const b=document.createElement('button');b.textContent=T(n);b.dataset.l=i;b.onclick=()=>setLayer(i);ls.append(b)});
  LAYER=0;setDim(0,true)}
 
 function setDim(i,first){
@@ -460,7 +509,7 @@ function setLayer(l){
  sel=null;pin=null;hoverB=-1;G=null;comps=[];want=[];lastSig='';survey();renderList();invalidate()}
 
 function status(){
- const busy=inflight>0||surveyBusy||sInflight>0;$('#hl').textContent=busy?'Calcul en cours':'';$('#hsep2').hidden=!busy}
+ const busy=inflight>0||surveyBusy||sInflight>0;$('#hl').textContent=busy?T('Calcul en cours'):'';$('#hsep2').hidden=!busy}
 
 // ---------------------------------------------------------------- dessin
 function draw(){
@@ -509,7 +558,7 @@ function structs(){
   if(dots){const r=p<.06?1.6:2.2;ctx.globalAlpha=vu?.3:s[3]?.55:.9;ctx.fillStyle='#f4f4f2';ctx.strokeStyle='rgba(12,13,14,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;continue}
   ctx.globalAlpha=vu?.4:1;ctx.drawImage(icon(f,!!s[3],sz),x-sz/2,y-sz/2,sz,sz);ctx.globalAlpha=1;
   if(vu){ctx.fillStyle='#6fb37a';ctx.beginPath();ctx.arc(x+sz/2-2,y-sz/2+2,5,0,7);ctx.fill();ctx.strokeStyle='#121314';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+sz/2-4.5,y-sz/2+2);ctx.lineTo(x+sz/2-2.5,y-sz/2+4);ctx.lineTo(x+sz/2+.5,y-sz/2);ctx.stroke()}
-  if(p>=1){ctx.lineWidth=3;ctx.strokeStyle='rgba(12,13,14,.6)';ctx.strokeText(f[1],x,y+sz/2+12);ctx.fillStyle='rgba(236,236,236,.85)';ctx.fillText(f[1],x,y+sz/2+12)}}
+  if(p>=1){ctx.lineWidth=3;ctx.strokeStyle='rgba(12,13,14,.6)';ctx.strokeText(T(f[1]),x,y+sz/2+12);ctx.fillStyle='rgba(236,236,236,.85)';ctx.fillText(T(f[1]),x,y+sz/2+12)}}
  if(selS){const[x,y]=w2s(selS[1],selS[2]);ctx.strokeStyle='#f0b549';ctx.lineWidth=2;ctx.beginPath();if(dots)ctx.arc(x,y,8,0,7);else ctx.roundRect(x-sz/2-4,y-sz/2-4,sz+8,sz+8,sz*.24+4);ctx.stroke()}}
 
 function marks(){
@@ -541,15 +590,15 @@ function hud(sx,sy){
  $('#hx').textContent=num(x);$('#hz').textContent=num(z);
  $('#hb').textContent=b?bname(PAL[b.id]):'—';
  $('#hsw').style.background=b?bcol(PAL[b.id]):'transparent';$('#hsw').style.display=b?'':'none';
- $('#ht').textContent=b&&b.real?'exploré':''}
+ $('#ht').textContent=b&&b.real?T('exploré'):''}
 
 // ---------------------------------------------------------------- panneau
 function renderChips(){
  const ch=$('#chips');ch.innerHTML='';const m=new Map();
  for(const s of ALL()){const f=fam(s[0]);if(!m.has(f[1]))m.set(f[1],f)}
- [...m.values()].sort((a,b)=>a[1].localeCompare(b[1],'fr')).forEach(f=>{
-  const b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed',!hidden.has(f[1]));b.title=f[1];
-  b.innerHTML='<img alt=""><span></span>';b.querySelector('img').src=iconURL(f);b.children[1].textContent=f[1];
+ [...m.values()].sort((a,b)=>T(a[1]).localeCompare(T(b[1]),LOC)).forEach(f=>{
+  const b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed',!hidden.has(f[1]));b.title=T(f[1]);
+  b.innerHTML='<img alt=""><span></span>';b.querySelector('img').src=iconURL(f);b.children[1].textContent=T(f[1]);
   b.onclick=()=>{hidden.has(f[1])?hidden.delete(f[1]):hidden.add(f[1]);store.set('hidden2',[...hidden]);b.setAttribute('aria-pressed',!hidden.has(f[1]));renderList();invalidate()};
   ch.append(b)})}
 
@@ -559,37 +608,37 @@ function renderList(){
  const L=$('#list'),lh=$('#lh'),q=$('#q').value,fq=fold(q.trim());L.innerHTML='';
  $('#chips').hidden=tab!=='structs';
  const cq=coordQuery(q);
- if(cq){const r=document.createElement('div');r.className='row go';r.innerHTML='<svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></svg><span class="nm">Aller à <span class="mono">'+num(cq[0])+', '+num(cq[1])+'</span></span><span></span>';
+ if(cq){const r=document.createElement('div');r.className='row go';r.innerHTML='<svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></svg><span class="nm">'+T('Aller à ')+'<span class="mono">'+num(cq[0])+', '+num(cq[1])+'</span></span><span></span>';
   r.onclick=()=>goCoord(cq);L.append(r)}
  if(!INFO){lh.innerHTML='';return}
  if(tab==='biomes'){
-  if(!G||!near){lh.innerHTML='<span>Relevé des biomes autour de toi</span>';return}
+  if(!G||!near){lh.innerHTML='<span>'+T('Relevé des biomes autour de toi')+'</span>';return}
   const tot=counts.reduce((a,b)=>a+b,0)||1;
   let arr=PAL.map((b,id)=>({id,b,n:counts[id],nr:near[id]})).filter(o=>o.n&&o.nr&&(!fq||fold(bname(o.b)).includes(fq)||o.b.includes(fq)));
   arr.sort(sortMode==='rare'?(a,b)=>a.n-b.n:(a,b)=>a.nr.d-b.nr.d);
-  lh.innerHTML='<span class="mono">'+arr.length+'</span><span>biomes à moins de 12 km</span><span class="sp"></span><button class="tbtn" data-s="near">Proches</button><button class="tbtn" data-s="rare">Rares</button>';
+  lh.innerHTML='<span class="mono">'+arr.length+'</span><span>'+T('biomes à moins de 12 km')+'</span><span class="sp"></span><button class="tbtn" data-s="near">'+T('Proches')+'</button><button class="tbtn" data-s="rare">'+T('Rares')+'</button>';
   lh.querySelectorAll('[data-s]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.s===sortMode);b.onclick=()=>{sortMode=b.dataset.s;store.set('sort',sortMode);renderList()}});
   for(const o of arr){
    const r=document.createElement('div');r.className='row';r.setAttribute('role','option');r.setAttribute('aria-selected',!!(sel&&sel.kind==='b'&&sel.id===o.id));
    const dx=o.nr.x-me[0],dz=o.nr.z-me[1];
-   r.innerHTML='<span class="sw" style="background:'+bcol(o.b)+'"></span><span class="nm"></span><span class="mt mono">'+(sortMode==='rare'?'<span class="pc">'+pct(o.n/tot*100)+'</span>':'')+(o.nr.d?dist(o.nr.d)+arrow(dx,dz):'ici')+'</span>';
+   r.innerHTML='<span class="sw" style="background:'+bcol(o.b)+'"></span><span class="nm"></span><span class="mt mono">'+(sortMode==='rare'?'<span class="pc">'+pct(o.n/tot*100)+'</span>':'')+(o.nr.d?dist(o.nr.d)+arrow(dx,dz):T('ici'))+'</span>';
    r.children[1].textContent=bname(o.b);r.title=o.b;
    r.onmouseenter=()=>{hoverB=o.id;invalidate()};r.onmouseleave=()=>{hoverB=-1;invalidate()};
    r.onclick=()=>selectBiome(o.id);L.append(r)}
-  if(!arr.length)L.insertAdjacentHTML('beforeend','<div class="empty">Aucun biome ne correspond</div>');
+  if(!arr.length)L.insertAdjacentHTML('beforeend','<div class="empty">'+T('Aucun biome ne correspond')+'</div>');
  }else{
-  const all=ALL().filter(s=>visible(s)&&(!fq||fold(fam(s[0])[1]+' '+s[0]).includes(fq)));
+  const all=ALL().filter(s=>visible(s)&&(!fq||fold(T(fam(s[0])[1])+' '+fam(s[0])[1]+' '+s[0]).includes(fq)));
   const arr=all.map(s=>[s,Math.hypot(s[1]-me[0],s[2]-me[1])]).sort((a,b)=>a[1]-b[1]).slice(0,200);
-  lh.innerHTML='<span class="mono">'+num(all.length)+'</span><span>structures</span><span class="sp"></span><button class="tbtn" id="hs">Masquer les visitées</button>';
+  lh.innerHTML='<span class="mono">'+num(all.length)+'</span><span>'+T('structures')+'</span><span class="sp"></span><button class="tbtn" id="hs">'+T('Masquer les visitées')+'</button>';
   const hs=lh.querySelector('#hs');hs.setAttribute('aria-pressed',hideSeen);hs.onclick=()=>{hideSeen=!hideSeen;store.set('hideSeen',hideSeen);renderList();invalidate()};
   for(const[s,d]of arr){
    const f=fam(s[0]),vu=seen.has(sk(s)),r=document.createElement('div');r.className='row st'+(vu?' seen':'');r.setAttribute('role','option');
    r.setAttribute('aria-selected',!!(sel&&sel.kind==='s'&&sel.s===s));
-   r.innerHTML='<img alt=""><span class="nm"><span class="t"></span><span class="sub mono">'+num(s[1])+', '+num(s[2])+(s[3]?'':' · trouvée')+(vu?' · visitée':'')+'</span></span><span class="mt mono">'+dist(d)+arrow(s[1]-me[0],s[2]-me[1])+'</span>';
-   r.querySelector('img').src=iconURL(f);r.querySelector('.t').textContent=f[1];
-   r.title='Clic droit : marquer comme visitée';
+   r.innerHTML='<img alt=""><span class="nm"><span class="t"></span><span class="sub mono">'+num(s[1])+', '+num(s[2])+(s[3]?'':T(' · trouvée'))+(vu?T(' · visitée'):'')+'</span></span><span class="mt mono">'+dist(d)+arrow(s[1]-me[0],s[2]-me[1])+'</span>';
+   r.querySelector('img').src=iconURL(f);r.querySelector('.t').textContent=T(f[1]);
+   r.title=T('Clic droit : marquer comme visitée');
    r.onclick=()=>selectStruct(s);r.oncontextmenu=e=>{e.preventDefault();toggleSeen(s)};L.append(r)}
-  if(!arr.length)L.insertAdjacentHTML('beforeend','<div class="empty">Aucune structure à afficher</div>');
+  if(!arr.length)L.insertAdjacentHTML('beforeend','<div class="empty">'+T('Aucune structure à afficher')+'</div>');
  }}
 
 function selectBiome(id){
@@ -598,9 +647,9 @@ function selectBiome(id){
  flyTo(nr.x,nr.z,Math.max(cam.zoom,-1.5));renderList()}
 function selectStruct(s){
  if(sel&&sel.kind==='s'&&sel.s===s){sel=null;pin=null;renderList();invalidate();return}
- sel={kind:'s',s};pin={x:s[1],z:s[2],label:fam(s[0])[1]};
+ sel={kind:'s',s};pin={x:s[1],z:s[2],label:T(fam(s[0])[1])};
  flyTo(s[1],s[2],Math.max(cam.zoom,-.5));renderList()}
-function goCoord([x,z]){sel=null;pin={x,z,label:'Repère'};flyTo(x,z,Math.max(cam.zoom,-1));renderList()}
+function goCoord([x,z]){sel=null;pin={x,z,label:T('Repère')};flyTo(x,z,Math.max(cam.zoom,-1));renderList()}
 function toggleSeen(s){const k=sk(s);seen.has(k)?seen.delete(k):seen.add(k);store.set('seen.'+INFO.seed,[...seen]);renderList();invalidate()}
 function setMe(x,z){me=[Math.round(x),Math.round(z)];POS[DIM]=me;store.set('pos.'+INFO.seed,POS);$('#px').value=me[0];$('#pz').value=me[1];survey();scheduleStructs();renderList();invalidate()}
 
@@ -653,19 +702,19 @@ function worldHint(){
  if(!w){h.textContent='';h.className='hint';return}
  const same=w.seed!=null&&w.seed===$('#sSeed').value.trim();
  h.className='hint'+(same?'':' warn');
- h.textContent=same?'Les zones explorées et les structures déjà trouvées de ce monde sont ajoutées':'Cette seed ne correspond pas au monde : la carte vient de la seed seule'}
+ h.textContent=same?T('Les zones explorées et les structures déjà trouvées de ce monde sont ajoutées'):T('Cette seed ne correspond pas au monde : la carte vient de la seed seule')}
 $('#sWorld').onchange=()=>{const w=saves.find(s=>s.path===$('#sWorld').value);if(w&&w.seed!=null)$('#sSeed').value=w.seed;worldHint()};
 $('#sSeed').oninput=worldHint;
 async function openSheet(){
  const r=await (await fetch('/saves.json')).json();saves=r.saves;
- const sw=$('#sWorld');sw.innerHTML='';sw.add(new Option('Aucun, seed seule',''));
+ const sw=$('#sWorld');sw.innerHTML='';sw.add(new Option(T('Aucun, seed seule'),''));
  for(const s of saves)sw.add(new Option(s.name,s.path));
  const lastS=store.get('last',null);
  if(lastS){sw.value=saves.some(s=>s.path===lastS.world)?lastS.world:'';$('#sSeed').value=lastS.seed}
  else if(saves.length){sw.value=saves[0].path;$('#sSeed').value=saves[0].seed??''}
  worldHint();
  $('#sCancel').hidden=!INFO;$('#sErr').classList.remove('on');
- if(!r.worldgen){$('#sErr').textContent='Données de génération d’Horizon introuvables. Lance le jeu une fois puis réessaie.';$('#sErr').classList.add('on')}
+ if(!r.worldgen){$('#sErr').textContent=T('Données de génération d’Horizon introuvables. Lance le jeu une fois puis réessaie.');$('#sErr').classList.add('on')}
  scrim.classList.add('on');setTimeout(()=>$('#sSeed').focus(),50)}
 function closeSheet(){scrim.classList.remove('on');sheet.classList.remove('busy')}
 sheet.onsubmit=e=>{e.preventDefault();generate()};
@@ -673,22 +722,25 @@ $('#sCancel').onclick=closeSheet;
 $('#seedBtn').onclick=openSheet;
 function generate(){
  const seed=$('#sSeed').value.trim(),world=$('#sWorld').value;
- if(!seed){$('#sErr').textContent='Entre une seed ou choisis un monde';$('#sErr').classList.add('on');return}
+ if(!seed){$('#sErr').textContent=T('Entre une seed ou choisis un monde');$('#sErr').classList.add('on');return}
  store.set('last',{seed,world});
- busy=true;sheet.classList.add('busy');$('#sErr').classList.remove('on');app.progress(0,'Préparation');
+ busy=true;sheet.classList.add('busy');$('#sErr').classList.remove('on');app.progress(0,T('Préparation'));
  window.ipc.postMessage(JSON.stringify({cmd:'generate',seed,world}))}
 window.app={
- progress(f,l){$('#pBar').style.width=(f*100).toFixed(1)+'%';$('#pLbl').textContent=l;$('#pPct').textContent=Math.round(f*100)+' %'},
- async ready(){try{await loadInfo();busy=false;closeSheet()}catch(err){app.fail('Lecture des données impossible : '+err)}},
- fail(m){busy=false;sheet.classList.remove('busy');$('#sErr').textContent=m;$('#sErr').classList.add('on')}};
+ progress(f,l){l=T(l);$('#pBar').style.width=(f*100).toFixed(1)+'%';$('#pLbl').textContent=l;$('#pPct').textContent=Math.round(f*100)+' %'},
+ async ready(){try{await loadInfo();busy=false;closeSheet()}catch(err){app.fail(T('Lecture des données impossible : ')+err)}},
+ fail(m){m=T(m);busy=false;sheet.classList.remove('busy');$('#sErr').textContent=m;$('#sErr').classList.add('on')}};
 
 // nouvelle version publiee sur GitHub : proposee dans un bandeau, installee sur demande
 fetch('/update.json').then(r=>r.json()).then(u=>{
- if(!u.version)return;const b=$('#upd');$('#updTxt').textContent='Version '+u.version+' disponible';
+ if(!u.version)return;const b=$('#upd');$('#updTxt').textContent=T('Version {v} disponible',{v:u.version});
  b.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('on')))}).catch(()=>{});
-$('#updBtn').onclick=()=>{const b=$('#updBtn');b.disabled=true;b.textContent='Installation…';$('#updX').hidden=true;window.ipc.postMessage(JSON.stringify({cmd:'update'}))};
+$('#updBtn').onclick=()=>{const b=$('#updBtn');b.disabled=true;b.textContent=T('Installation…');$('#updX').hidden=true;window.ipc.postMessage(JSON.stringify({cmd:'update'}))};
 $('#updX').onclick=()=>{$('#upd').hidden=true};
-app.updateFail=m=>{$('#updTxt').textContent=m;$('#updBtn').disabled=false;$('#updBtn').textContent='Réessayer';$('#updX').hidden=false};
+app.updateFail=m=>{m=T(m);$('#updTxt').textContent=m;$('#updBtn').disabled=false;$('#updBtn').textContent=T('Réessayer');$('#updX').hidden=false};
+
+$('#langBtn').textContent=LANG==='fr'?'EN':'FR';
+$('#langBtn').onclick=()=>{store.set('lang',LANG==='fr'?'en':'fr');location.reload()};
 
 resize();
 openSheet().then(()=>{if(store.get('last',null))generate()});

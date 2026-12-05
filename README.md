@@ -23,7 +23,7 @@ See the biomes and structures of any Horizon seed, computed on your PC without l
 | ![End](docs/end.jpg) | |
 | **End**: islands and end cities | |
 
-The interface is in French for now.
+The interface is in English or French, following your Windows language. The FR/EN button at the top of the panel switches it.
 
 You need to have launched Horizon at least once: the app reads the world generation data and the textures from the launcher's cache (`%APPDATA%\horizon\.horizon-cache`). No game textures are shipped here.
 
