@@ -102,8 +102,13 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .upd .btn{height:28px;padding:0 12px}
 .upd .x{width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--t3);font-size:16px;line-height:1}
 .upd .x:hover{background:rgba(255,255,255,.06);color:var(--t1)}
-.lang{margin-left:auto;height:22px;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--t3);font-size:11px;font-weight:600;letter-spacing:.02em;transition:color .12s var(--ease),background-color .12s var(--ease)}
+.lang{margin-left:auto;display:flex;align-items:center;gap:6px;height:24px;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--t3);font-size:11px;font-weight:600;letter-spacing:.02em;transition:color .12s var(--ease),background-color .12s var(--ease)}
 .lang:hover{color:var(--t1);background:rgba(255,255,255,.05)}
+.flag{width:18px;height:12px;flex:none;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.langs{display:flex;gap:8px}
+.langs button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:36px;border:1px solid var(--line2);border-radius:8px;background:none;color:var(--t2);font-weight:500;transition:background-color .12s var(--ease),border-color .12s var(--ease),color .12s var(--ease)}
+.langs button:hover{background:rgba(255,255,255,.05)}
+.langs button[aria-pressed=true]{border-color:var(--t1);color:var(--t1);background:rgba(255,255,255,.06)}
 .zoom{position:fixed;right:12px;bottom:12px;border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
 .zoom button{width:36px;height:36px;border:0;background:none;color:var(--t2);display:grid;place-items:center;transition:background-color .12s var(--ease),color .12s var(--ease)}
 .zoom button+button{border-top:1px solid var(--line)}
@@ -182,6 +187,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
  <form class="sheet" id="sheet" autocomplete="off">
   <h1>Générer une carte</h1>
   <p class="lead">Biomes et structures calculés à partir de la seed, dans les trois dimensions</p>
+  <div class="f"><label>Langue</label><div class="langs" id="sLang"><button type="button" data-l="fr"><svg class="flag" viewBox="0 0 3 2" preserveAspectRatio="none" aria-hidden="true"><rect width="1" height="2" fill="#0055a4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ef4135"/></svg>Français</button><button type="button" data-l="en"><svg class="flag" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="2"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg>English</button></div></div>
   <div class="f"><label for="sWorld">Monde</label><select id="sWorld"></select><div class="hint" id="sWorldHint"></div></div>
   <div class="f"><label for="sSeed">Seed</label><input id="sSeed" class="mono" spellcheck="false"><div class="hint">Un nombre ou un texte, comme dans le jeu</div></div>
   <div class="err" id="sErr"></div>
@@ -198,10 +204,10 @@ const store={get(k,d){try{const v=localStorage.getItem('hsm.'+k);return v==null?
 
 // ---------------------------------------------------------------- langue
 // francais si Windows est en francais, sinon anglais ; le bouton FR/EN force un choix
-const LANG=store.get('lang',null)||(((navigator.languages&&navigator.languages[0])||navigator.language||'en').toLowerCase().startsWith('fr')?'fr':'en');
-const LOC=LANG==='fr'?'fr-FR':'en-US';
+let LANG=store.get('lang',null)||(((navigator.languages&&navigator.languages[0])||navigator.language||'en').toLowerCase().startsWith('fr')?'fr':'en');
+let LOC=LANG==='fr'?'fr-FR':'en-US';
 const EN={
-'Carte':'Map','Aucune carte':'No map','Changer':'Change','Rechercher':'Search','Ma position':'My position',
+'Carte':'Map','Langue':'Language','Aucune carte':'No map','Changer':'Change','Rechercher':'Search','Ma position':'My position',
 'Double-clic sur la carte pour la placer':'Double-click the map to set it','Installer':'Install','Plus tard':'Later',
 'Zoomer':'Zoom in','Dézoomer':'Zoom out','Revenir sur ma position':'Back to my position',
 'Générer une carte':'Generate a map','Biomes et structures calculés à partir de la seed, dans les trois dimensions':'Biomes and structures computed from the seed, in all three dimensions',
@@ -235,12 +241,17 @@ function T(t,vars){
  if(vars)for(const k in vars)r=r.replace('{'+k+'}',vars[k]);
  return r}
 // textes et attributs de la page statique
-function i18nStatic(){
- if(LANG==='fr')return;
+// textes et attributs de la page statique : le francais d'origine est garde pour pouvoir revenir
+const I18T=[],I18A=[];
+(function(){
  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
- while(n=w.nextNode()){const t=n.nodeValue.trim();if(t&&EN[t]!=null)n.nodeValue=n.nodeValue.replace(t,EN[t])}
- for(const e of document.querySelectorAll('[placeholder],[title],[aria-label]'))for(const a of['placeholder','title','aria-label']){const v=e.getAttribute(a);if(v&&EN[v]!=null)e.setAttribute(a,EN[v])}}
-i18nStatic();document.documentElement.lang=LANG;
+ while(n=w.nextNode()){const t=n.nodeValue.trim();if(t&&EN[t]!=null)I18T.push([n,n.nodeValue,t])}
+ for(const e of document.querySelectorAll('[placeholder],[title],[aria-label]'))for(const a of['placeholder','title','aria-label']){const v=e.getAttribute(a);if(v&&EN[v]!=null)I18A.push([e,a,v])}})();
+function i18nStatic(){
+ for(const[n,orig,t]of I18T)n.nodeValue=LANG==='fr'?orig:orig.replace(t,EN[t]);
+ for(const[e,a,v]of I18A)e.setAttribute(a,T(v));
+ document.documentElement.lang=LANG}
+i18nStatic();
 const ENB={the_end:'The End',the_void:'The Void'};
 
 // ---------------------------------------------------------------- biomes
@@ -289,7 +300,7 @@ const urlCache=new Map();
 function iconURL(f){let u=urlCache.get(f[1]);if(!u){u=icon(f,false,24).toDataURL();urlCache.set(f[1],u)}return u}
 
 // ---------------------------------------------------------------- format
-const nf=new Intl.NumberFormat(LOC);
+let nf=new Intl.NumberFormat(LOC);
 const num=n=>nf.format(Math.round(n)).replace('-','−');
 const dist=d=>d<1000?num(d)+' m':(d/1000).toLocaleString(LOC,{maximumFractionDigits:d<10000?1:0})+' km';
 const pct=p=>p<.1?(LANG==='fr'?'< 0,1 %':'< 0.1 %'):p.toLocaleString(LOC,{maximumFractionDigits:p<10?1:0})+' %';
@@ -491,9 +502,9 @@ async function loadInfo(){
  hidden=new Set(store.get('hidden2',null)??FAM.filter(f=>!f[3]).map(f=>f[1]));
  $('#wName').textContent=INFO.world||T('Seed seule');$('#wSeed').textContent=INFO.seed;
  const dims=$('#dims');dims.innerHTML='';
- INFO.dims.forEach((d,i)=>{const b=document.createElement('button');b.textContent=T(d.name);b.dataset.i=i;b.onclick=()=>setDim(i);dims.append(b)});
+ INFO.dims.forEach((d,i)=>{const b=document.createElement('button');b.dataset.fr=d.name;b.textContent=T(d.name);b.dataset.i=i;b.onclick=()=>setDim(i);dims.append(b)});
  const ls=$('#layers');ls.innerHTML='';
- INFO.dims[0].layers.forEach((n,i)=>{const b=document.createElement('button');b.textContent=T(n);b.dataset.l=i;b.onclick=()=>setLayer(i);ls.append(b)});
+ INFO.dims[0].layers.forEach((n,i)=>{const b=document.createElement('button');b.dataset.fr=n;b.textContent=T(n);b.dataset.l=i;b.onclick=()=>setLayer(i);ls.append(b)});
  LAYER=0;setDim(0,true)}
 
 function setDim(i,first){
@@ -733,14 +744,29 @@ window.app={
 
 // nouvelle version publiee sur GitHub : proposee dans un bandeau, installee sur demande
 fetch('/update.json').then(r=>r.json()).then(u=>{
- if(!u.version)return;const b=$('#upd');$('#updTxt').textContent=T('Version {v} disponible',{v:u.version});
+ if(!u.version)return;const b=$('#upd');updVersion=u.version;$('#updTxt').textContent=T('Version {v} disponible',{v:u.version});
  b.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('on')))}).catch(()=>{});
 $('#updBtn').onclick=()=>{const b=$('#updBtn');b.disabled=true;b.textContent=T('Installation…');$('#updX').hidden=true;window.ipc.postMessage(JSON.stringify({cmd:'update'}))};
 $('#updX').onclick=()=>{$('#upd').hidden=true};
 app.updateFail=m=>{m=T(m);$('#updTxt').textContent=m;$('#updBtn').disabled=false;$('#updBtn').textContent=T('Réessayer');$('#updX').hidden=false};
 
-$('#langBtn').textContent=LANG==='fr'?'EN':'FR';
-$('#langBtn').onclick=()=>{store.set('lang',LANG==='fr'?'en':'fr');location.reload()};
+// langue : le bouton du panneau et la fenetre de generation affichent la langue en cours
+let updVersion=null;
+const FLAGS={fr:'<svg class="flag" viewBox="0 0 3 2" preserveAspectRatio="none" aria-hidden="true"><rect width="1" height="2" fill="#0055a4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ef4135"/></svg>',en:'<svg class="flag" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="2"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg>'};
+function langUI(){
+ $('#langBtn').innerHTML=FLAGS[LANG]+(LANG==='fr'?'FR':'EN');
+ for(const b of $('#sLang').children)b.setAttribute('aria-pressed',b.dataset.l===LANG)}
+function setLang(l){
+ if(l===LANG)return;
+ LANG=l;LOC=l==='fr'?'fr-FR':'en-US';nf=new Intl.NumberFormat(LOC);store.set('lang',l);
+ i18nStatic();langUI();
+ const o=$('#sWorld').options[0];if(o)o.text=T('Aucun, seed seule');worldHint();
+ if(updVersion&&!$('#updBtn').disabled)$('#updTxt').textContent=T('Version {v} disponible',{v:updVersion});
+ if(INFO){for(const b of[...$('#dims').children,...$('#layers').children])b.textContent=T(b.dataset.fr);
+  $('#wName').textContent=INFO.world||T('Seed seule');status();renderChips();renderList();invalidate()}}
+$('#langBtn').onclick=()=>setLang(LANG==='fr'?'en':'fr');
+$('#sLang').onclick=e=>{const b=e.target.closest('button');if(b)setLang(b.dataset.l)};
+langUI();
 
 resize();
 openSheet().then(()=>{if(store.get('last',null))generate()});
