@@ -2,7 +2,7 @@
 
 See the biomes and structures of any Horizon seed, computed on your PC without launching the game. A single Windows app, nothing to install.
 
-![Overworld map](docs/overworld.jpg)
+![Overworld structures](docs/en/overworld-structures.jpg)
 
 [**Download the latest version**](../../releases/latest)
 
@@ -14,16 +14,24 @@ See the biomes and structures of any Horizon seed, computed on your PC without l
 - **Search**: the closest biome to you, the rarest biomes nearby, or any coordinates.
 - **Self-updating**: when a new version is out, the app offers to install it in one click.
 
-| | |
-|---|---|
-| ![Structures with in-game textures](docs/structures.jpg) | ![Closest biome, with the path to it](docs/recherche.jpg) |
-| **Structures** with in-game textures | **Closest biome**, with the path from your position |
-| ![Cave layer](docs/grottes.jpg) | ![Nether](docs/nether.jpg) |
-| **Caves**: lush caves, dripstone, sulfur caves | **Nether**: fortresses and bastions |
-| ![End](docs/end.jpg) | |
-| **End**: islands and end cities | |
+| | Biomes | Structures |
+|---|---|---|
+| **Overworld** | ![Overworld biomes](docs/en/overworld-biomes.jpg) | ![Overworld structures](docs/en/overworld-structures.jpg) |
+| **Nether** | ![Nether biomes](docs/en/nether-biomes.jpg) | ![Nether structures](docs/en/nether-structures.jpg) |
+| **End** | ![End biomes](docs/en/end-biomes.jpg) | ![End structures](docs/en/end-structures.jpg) |
 
-The interface is in English or French, following your Windows language. The FR/EN button at the top of the panel switches it.
+<details>
+<summary>🇫🇷 Screenshots in French</summary>
+
+| | Biomes | Structures |
+|---|---|---|
+| **Overworld** | ![Biomes de l'Overworld](docs/fr/overworld-biomes.jpg) | ![Structures de l'Overworld](docs/fr/overworld-structures.jpg) |
+| **Nether** | ![Biomes du Nether](docs/fr/nether-biomes.jpg) | ![Structures du Nether](docs/fr/nether-structures.jpg) |
+| **End** | ![Biomes de l'End](docs/fr/end-biomes.jpg) | ![Structures de l'End](docs/fr/end-structures.jpg) |
+
+</details>
+
+The interface is in English or French. It follows your Windows language, and you can switch it in the map window or with the flag button at the top of the panel.
 
 You need to have launched Horizon at least once: the app reads the world generation data and the textures from the launcher's cache (`%APPDATA%\horizon\.horizon-cache`). No game textures are shipped here.
 
