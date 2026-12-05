@@ -1,50 +1,53 @@
 # Horizon Seed Map
 
-Carte des biomes et des structures d'une seed Horizon, calculée sur ton PC sans lancer le jeu. Une seule fenêtre Windows, pas d'installation.
+See the biomes and structures of any Horizon seed, computed on your PC without launching the game. A single Windows app, nothing to install.
 
-![Carte de l'Overworld](docs/overworld.jpg)
+![Overworld map](docs/overworld.jpg)
 
-[**Télécharger la dernière version**](../../releases/latest)
+[**Download the latest version**](../../releases/latest)
 
-- **Trois dimensions** : Overworld (surface et grottes), Nether, End.
-- **Carte infinie** : elle se calcule au fur et à mesure que tu te déplaces ou zoomes.
-- **Tous les biomes d'Horizon**, y compris la Forêt mouchetée et les Grottes de soufre.
-- **Structures** : villages, cités antiques, salles des épreuves, manoirs, monuments, forteresses, bastions, cités de l'End, etc.
-- **Ton monde** : choisis une sauvegarde et la carte ajoute les zones déjà explorées et les structures déjà trouvées.
-- **Recherche** : le biome le plus proche de ta position, les biomes rares, une coordonnée.
+- **Three dimensions**: Overworld (surface and caves), Nether, End.
+- **Infinite map**: it is computed as you move and zoom.
+- **Every Horizon biome**, including Dappled Forest and Sulfur Caves.
+- **Structures**: villages, ancient cities, trial chambers, mansions, monuments, strongholds, fortresses, bastions, end cities, and more.
+- **Your world**: pick a save and the map adds the areas you explored and the structures you already found.
+- **Search**: the closest biome to you, the rarest biomes nearby, or any coordinates.
+- **Self-updating**: when a new version is out, the app offers to install it in one click.
 
 | | |
 |---|---|
-| ![Structures avec les textures du jeu](docs/structures.jpg) | ![Biome le plus proche, avec le trajet](docs/recherche.jpg) |
-| **Structures** avec les textures du jeu | **Biome le plus proche**, avec le trajet depuis ta position |
-| ![Couche des grottes](docs/grottes.jpg) | ![Nether](docs/nether.jpg) |
-| **Grottes** : grottes luxuriantes, spéléothèmes, soufre | **Nether** : forteresses et bastions |
+| ![Structures with in-game textures](docs/structures.jpg) | ![Closest biome, with the path to it](docs/recherche.jpg) |
+| **Structures** with in-game textures | **Closest biome**, with the path from your position |
+| ![Cave layer](docs/grottes.jpg) | ![Nether](docs/nether.jpg) |
+| **Caves**: lush caves, dripstone, sulfur caves | **Nether**: fortresses and bastions |
 | ![End](docs/end.jpg) | |
-| **End** : îles et cités de l'End | |
+| **End**: islands and end cities | |
 
-Il faut avoir lancé Horizon au moins une fois : l'appli lit les données de génération et les textures dans le cache du launcher (`%APPDATA%\horizon\.horizon-cache`). Aucune texture du jeu n'est fournie ici.
+The interface is in French for now.
 
-Sur un monde de test, 97 % des biomes de surface et 132 structures sur 133 correspondent au jeu. Les cités de l'End sont approximées : l'appli ne calcule pas la hauteur exacte des îles.
+You need to have launched Horizon at least once: the app reads the world generation data and the textures from the launcher's cache (`%APPDATA%\horizon\.horizon-cache`). No game textures are shipped here.
 
-## Utilisation
+On a test world, 97% of surface biomes and 132 of 133 structures match the game. End cities are approximate: the app does not compute the exact height of the islands.
 
-Télécharge `horizon-seed-map.exe` dans les [releases](../../releases/latest), lance-le, entre une seed ou choisis un monde. Ensuite, l'appli te propose elle-même les nouvelles versions.
+## Usage
 
-- Glisser : déplacer. Molette : zoomer.
-- Double-clic : placer ta position.
-- Clic droit sur une structure : la marquer comme visitée.
-- Ctrl+F : chercher un biome, une structure ou des coordonnées (`120 -340`).
+Download `horizon-seed-map.exe` from the [latest release](../../releases/latest), run it, then type a seed or pick a world. Windows SmartScreen may warn you the first time because the exe is not signed: click "More info", then "Run anyway".
 
-## Compiler
+- Drag: move. Mouse wheel: zoom.
+- Double-click: set your position.
+- Right-click a structure: mark it as visited.
+- Ctrl+F: search for a biome, a structure or coordinates (`120 -340`).
 
-Rust stable et WebView2 (présent sur Windows 10 et 11).
+## Building
+
+Rust stable and WebView2 (included in Windows 10 and 11).
 
 ```
 cargo build --release
 ```
 
-L'exe se trouve dans `target/release/horizon-seed-map.exe`.
+The exe ends up in `target/release/horizon-seed-map.exe`.
 
-## Licence
+## License
 
-MIT. Minecraft est une marque de Mojang ; ce projet n'est affilié ni à Mojang ni à l'équipe d'Horizon.
+MIT. Minecraft is a trademark of Mojang. This project is not affiliated with Mojang or with the Horizon team.
